@@ -1,0 +1,45 @@
+{
+  "_comment": "Feature-flag registry — docs/03-system-architecture.md §6. Every flag has an owner, a default, and (for costly features) a kill-switch. Keep in sync with Remote Config console.",
+  "parameters": {
+    "ff_payments_cash_enabled": {
+      "default": true,
+      "owner": "payments domain",
+      "description": "Global kill-switch for the cash/manual payment flow (docs/07 §payments)."
+    },
+    "ff_scoring_offline_outbox": {
+      "default": true,
+      "owner": "scoring domain",
+      "description": "Enable offline outbox for scoring writes; disable to force online-only if sync issues arise."
+    },
+    "ff_search_backend": {
+      "default": "algolia",
+      "owner": "search-indexer domain",
+      "description": "algolia | typesense — search backend selector (ADR-006 migration switch)."
+    },
+    "ff_boost_enabled": {
+      "default": true,
+      "owner": "boost domain",
+      "description": "Kill-switch for boost purchase/activation if fraud or cost anomaly detected."
+    },
+    "ff_moderation_auto_hide": {
+      "default": true,
+      "owner": "moderation domain",
+      "description": "Auto-hide content after 3 reports pending admin review (docs/06 §6)."
+    },
+    "ff_low_bandwidth_mode_default": {
+      "default": false,
+      "owner": "client core",
+      "description": "Default state of low-bandwidth mode toggle for new users on slow networks."
+    },
+    "ff_theme_light_enabled": {
+      "default": false,
+      "owner": "design system",
+      "description": "Light theme toggle visibility — hidden until post-launch per ADR-008."
+    },
+    "ff_functions_kill_switch": {
+      "default": false,
+      "owner": "platform/admin",
+      "description": "Emergency kill-switch: when true, non-critical Cloud Functions short-circuit to protect budget (docs/06 §5)."
+    }
+  }
+}

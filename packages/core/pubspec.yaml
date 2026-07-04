@@ -1,0 +1,14 @@
+name: core
+description: Pure-Dart utilities shared across ONESPORTS — Result/Failure, geohash, validators, date helpers. No Flutter or Firebase imports (docs/09-state-management.md §2).
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ">=3.7.0 <4.0.0"
+
+dependencies:
+  intl: ^0.20.0
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0

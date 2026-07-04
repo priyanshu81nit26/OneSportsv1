@@ -1,0 +1,24 @@
+name: firebase_client
+description: Thin Firestore/Functions/Storage/Auth wrappers. Maps Firebase exceptions to typed core.Failure at the data boundary so nothing above it sees a raw platform exception (docs/09 §4).
+version: 0.1.0
+publish_to: "none"
+
+environment:
+  sdk: ">=3.7.0 <4.0.0"
+  flutter: ">=3.29.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  core:
+    path: ../core
+  firebase_core: ^3.8.0
+  cloud_firestore: ^5.4.4
+  cloud_functions: ^5.1.4
+  firebase_auth: ^5.3.3
+  firebase_storage: ^12.3.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0

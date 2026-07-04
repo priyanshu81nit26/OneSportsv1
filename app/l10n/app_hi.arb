@@ -1,0 +1,16 @@
+{
+  "@@locale": "hi",
+  "appName": "ONESPORTS",
+  "loginTitle": "वापसी पर स्वागत है",
+  "loginSubtitle": "कोई भी इवेंट बनाने, खोजने और स्कोर करने के लिए साइन इन करें।",
+  "loginWithGoogle": "Google से जारी रखें",
+  "loginWithPhone": "फ़ोन से जारी रखें",
+  "navHome": "होम",
+  "navExplore": "खोजें",
+  "navCreate": "बनाएं",
+  "navCommunity": "समुदाय",
+  "navProfile": "प्रोफ़ाइल",
+  "emptyEventsTitle": "अभी आस-पास कोई इवेंट नहीं",
+  "emptyEventsMessage": "अपने शहर में सबसे पहले एक बनाएं।",
+  "emptyEventsCta": "इवेंट बनाएं"
+}

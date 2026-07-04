@@ -1,0 +1,55 @@
+# Tooling (local Flutter SDK, not vendored)
+.tooling/
+
+# Flutter / Dart
+**/.dart_tool/
+**/.flutter-plugins
+**/.flutter-plugins-dependencies
+**/.packages
+**/build/
+**/pubspec.lock
+!/app/pubspec.lock
+app/.flutter-plugins*
+app/android/local.properties
+app/android/key.properties
+app/android/**/GoogleService-Info.plist
+app/android/app/google-services.json
+app/ios/Runner/GoogleService-Info.plist
+app/ios/Flutter/Generated.xcconfig
+app/ios/Pods/
+app/.symlinks/
+*.iml
+*.g.dart
+*.freezed.dart
+app/lib/l10n/app_localizations*.dart
+*.mocks.dart
+
+# Node / Functions / Web
+node_modules/
+functions/lib/
+web_admin/dist/
+web_viewer/dist/
+*.tsbuildinfo
+npm-debug.log*
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+*-debug.log
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+serviceAccountKey.json
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

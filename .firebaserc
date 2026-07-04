@@ -1,0 +1,10 @@
+{
+  "projects": {
+    "dev": "onesports-v1-dev",
+    "staging": "onesports-v1-staging",
+    "prod": "onesports-v1-prod",
+    "default": "onesports-v1-dev"
+  },
+  "targets": {},
+  "etags": {}
+}

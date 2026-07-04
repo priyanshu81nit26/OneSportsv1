@@ -1,0 +1,278 @@
+rules_version = '2';
+
+// ONESPORTS — Firestore Security Rules
+// Deny-by-default. Every collection is explicitly allowed.
+// Money / counters / stats / leaderboards / audit are Cloud-Functions-only (write: false).
+// See docs/06-security-rules.md — this file must stay in sync with that document.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // ---------------------------------------------------------------
+    // Identity / Social
+    // ---------------------------------------------------------------
+    match /usernames/{username} {
+      allow read: if isSignedIn();
+      allow write: if false; // identity domain (Cloud Functions) only — uniqueness transaction
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+
+      match /children/{childId} {
+        // Minors: not publicly readable. Parent (owner) + organizer access is
+        // brokered by Cloud Functions (registration domain), not direct client reads.
+        allow read, write: if isOwner(userId);
+      }
+
+      match /registeredEvents/{eventId} {
+        allow read: if isOwner(userId);
+        allow write: if false; // registration domain denormalizes this
+      }
+
+      match /fcmTokens/{tokenId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /friendRequests/{requestId} {
+      allow read: if isSignedIn() &&
+        (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to);
+      allow create: if isSignedIn() && request.resource.data.from == request.auth.uid;
+      allow update: if isSignedIn() && request.auth.uid == resource.data.to;
+    }
+
+    match /friends/{userId}/list/{friendId} {
+      allow read: if isOwner(userId);
+      allow write: if false; // social domain writes both sides atomically
+    }
+
+    match /follows/{userId}/following/{targetId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(userId);
+    }
+
+    // ---------------------------------------------------------------
+    // Events
+    // ---------------------------------------------------------------
+    match /events/{eventId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.creatorId == request.auth.uid;
+      allow update, delete: if isSignedIn() && resource.data.creatorId == request.auth.uid;
+
+      match /registrations/{regId} {
+        allow create: if isSignedIn();
+        allow read: if isSignedIn() &&
+          (request.auth.uid == resource.data.userId ||
+           request.auth.uid == get(/databases/$(database)/documents/events/$(eventId)).data.creatorId);
+        allow update: if false; // registration domain (status transitions via CF)
+      }
+
+      match /scores/{matchId} {
+        allow read: if isSignedIn();
+        allow write: if false; // aggregate is CF-derived only
+
+        match /events/{seq} {
+          // Append-only raw scoring actions — only designated scorers may append.
+          allow read: if isSignedIn();
+          allow create: if isSignedIn() &&
+            request.auth.uid in get(/databases/$(database)/documents/events/$(eventId)).data.scorerIds;
+          allow update, delete: if false; // immutable
+        }
+
+        match /shards/{shardId} {
+          allow read: if isSignedIn();
+          allow write: if false; // scoring domain only
+        }
+      }
+
+      match /brackets/{roundId} {
+        allow read: if isSignedIn();
+        allow write: if false;
+      }
+
+      match /media/{mediaId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if false; // moderation-gated via CF
+      }
+
+      match /votes/{voteId} {
+        allow read: if false; // hidden until organizer reveals — CF-mediated read
+        allow create: if isSignedIn(); // rate-limited server-side (scoring domain)
+        allow update, delete: if false;
+      }
+
+      match /judgeScores/{judgeId} {
+        allow read: if false; // hidden until reveal
+        allow write: if false; // scoring domain validates judge identity
+      }
+
+      match /checkins/{userId} {
+        allow read: if isSignedIn() &&
+          (request.auth.uid == userId ||
+           request.auth.uid == get(/databases/$(database)/documents/events/$(eventId)).data.creatorId);
+        allow write: if false; // registration domain (supports offline-queued writes via CF sync)
+      }
+
+      match /volunteers/{userId} {
+        allow read: if isSignedIn();
+        allow write: if false;
+      }
+
+      match /waitlist/{userId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // Communities
+    // ---------------------------------------------------------------
+    match /communities/{communityId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update, delete: if isSignedIn() && request.auth.uid == resource.data.adminId;
+
+      match /members/{userId} {
+        allow read: if isSignedIn();
+        allow write: if false; // membership managed by communities domain
+      }
+
+      match /posts/{postId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() &&
+          exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid));
+        allow update, delete: if isSignedIn() && request.auth.uid == resource.data.authorId;
+      }
+
+      match /discussions/{threadId} {
+        allow read: if isSignedIn();
+        allow create: if isSignedIn() &&
+          exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid));
+      }
+
+      match /messages/{msgId} {
+        allow read: if isSignedIn() &&
+          exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid));
+        allow create: if isSignedIn() &&
+          exists(/databases/$(database)/documents/communities/$(communityId)/members/$(request.auth.uid));
+      }
+
+      match /challenges/{challengeId} {
+        allow read: if isSignedIn();
+        allow write: if false;
+      }
+    }
+
+    // ---------------------------------------------------------------
+    // Payments & money — Cloud Functions (admin SDK) only
+    // ---------------------------------------------------------------
+    match /payments/{paymentId} {
+      allow read: if isSignedIn() && request.auth.uid == resource.data.userId;
+      allow write: if false;
+    }
+
+    match /payouts/{payoutId} {
+      allow read: if isSignedIn() && request.auth.uid == resource.data.organizerId;
+      allow write: if false;
+    }
+
+    match /boosts/{boostId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    // ---------------------------------------------------------------
+    // Coaching / Vendors
+    // ---------------------------------------------------------------
+    match /coaching/{coachId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(coachId);
+
+      match /sessions/{sessionId} {
+        allow read: if isSignedIn() &&
+          (request.auth.uid == coachId || request.auth.uid == resource.data.studentId);
+        allow write: if false; // booking via coaching domain (payments-gated)
+      }
+
+      match /students/{studentId} {
+        allow read: if isSignedIn() && (request.auth.uid == coachId || request.auth.uid == studentId);
+        allow write: if false;
+      }
+    }
+
+    match /vendors/{vendorId} {
+      allow read: if isSignedIn();
+      allow write: if isOwner(vendorId);
+    }
+
+    // ---------------------------------------------------------------
+    // Notifications / Matchmaking / Organizations / Championships
+    // ---------------------------------------------------------------
+    match /notifications/{userId}/items/{notifId} {
+      allow read, update: if isOwner(userId);
+      allow write: if false; // notifications domain fans out creates
+    }
+
+    match /matchmaking/{requestId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.requesterId == request.auth.uid;
+      allow update: if false; // matcher (CF) only
+    }
+
+    match /organizations/{orgId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid in resource.data.adminIds;
+
+      match /leagues/{leagueId} {
+        allow read: if isSignedIn();
+        allow write: if false;
+      }
+    }
+
+    match /championships/{champId} {
+      allow read: if isSignedIn();
+      allow write: if false; // admin domain only
+    }
+
+    // ---------------------------------------------------------------
+    // Analytics / Leaderboards / Calendar / Reports / Audit / Activity
+    // ---------------------------------------------------------------
+    match /analytics/{eventId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /leaderboards/{leaderboardId} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /calendar/{userId}/items/{calItemId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    match /reports/{reportId} {
+      allow read: if false; // admin/moderation only (server-side)
+      allow create: if isSignedIn();
+      allow update, delete: if false;
+    }
+
+    match /auditLog/{logId} {
+      allow read, write: if false; // admin domain only, never client-readable
+    }
+
+    match /activity/{activityId} {
+      allow read, write: if false; // AI/RAG substrate — server-written, server-read
+    }
+  }
+}

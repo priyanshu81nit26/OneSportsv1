@@ -1,0 +1,16 @@
+{
+  "@@locale": "en",
+  "appName": "ONESPORTS",
+  "loginTitle": "Welcome back",
+  "loginSubtitle": "Sign in to create, discover, and score any event.",
+  "loginWithGoogle": "Continue with Google",
+  "loginWithPhone": "Continue with phone",
+  "navHome": "Home",
+  "navExplore": "Explore",
+  "navCreate": "Create",
+  "navCommunity": "Community",
+  "navProfile": "Profile",
+  "emptyEventsTitle": "No events nearby yet",
+  "emptyEventsMessage": "Be the first to create one in your city.",
+  "emptyEventsCta": "Create an event"
+}

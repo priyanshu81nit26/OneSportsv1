@@ -1,0 +1,49 @@
+rules_version = '2';
+
+// ONESPORTS — Storage Security Rules. Deny-by-default; media domain writes
+// derivatives server-side. See docs/06-security-rules.md.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidUpload() {
+      return request.resource.size < 50 * 1024 * 1024 // 50MB cap (raw video), enforced further by media CF
+          && request.resource.contentType.matches('image/.*|video/.*');
+    }
+
+    match /users/{userId}/avatar/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && request.auth.uid == userId && isValidUpload();
+    }
+
+    match /events/{eventId}/media/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidUpload();
+    }
+
+    match /events/{eventId}/banner/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidUpload();
+    }
+
+    match /communities/{communityId}/media/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && isValidUpload();
+    }
+
+    // Derivatives (compressed/transcoded) are written only by the media
+    // Cloud Function (admin SDK), never directly by clients.
+    match /derivatives/{allPaths=**} {
+      allow read: if isSignedIn();
+      allow write: if false;
+    }
+
+    match /certificates/{eventId}/{fileName} {
+      allow read: if isSignedIn();
+      allow write: if false; // generated server-side by the scoring/content domain
+    }
+  }
+}
